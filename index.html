@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fitness">
+<title>Fitness Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f7;color:#1c1c1e;min-height:100vh;padding-bottom:90px}
+  .header{background:white;padding:16px 16px 12px;border-bottom:1px solid #e5e5ea;position:sticky;top:0;z-index:10}
+  .header h1{font-size:22px;font-weight:600;color:#1c1c1e}
+  .header .date{font-size:13px;color:#8e8e93;margin-top:2px}
+  .nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e5e5ea;display:flex;padding:8px 0 20px;z-index:10}
+  .nav button{flex:1;background:none;border:none;padding:4px 0;font-size:10px;color:#8e8e93;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .nav button.active{color:#007AFF}
+  .nav-icon{font-size:22px}
+  .section{display:none;padding:16px}
+  .section.active{display:block}
+  .card{background:white;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .card-title{font-size:12px;font-weight:600;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:#f5f5f7;border-radius:12px;padding:12px}
+  .stat-label{font-size:11px;color:#8e8e93;margin-bottom:3px}
+  .stat-val{font-size:22px;font-weight:600;color:#1c1c1e}
+  .stat-unit{font-size:11px;font-weight:400;color:#8e8e93}
+  .stat-sub{font-size:11px;color:#8e8e93;margin-top:1px}
+  .bar-track{height:6px;background:#e5e5ea;border-radius:3px;margin:6px 0 3px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:3px;transition:width .3s}
+  .pct{font-size:11px;font-weight:600}
+  .input-group{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+  .input-group:last-child{margin-bottom:0}
+  input[type=number]{flex:1;padding:10px 12px;border:1.5px solid #e5e5ea;border-radius:10px;font-size:15px;color:#1c1c1e;background:white;outline:none;-webkit-appearance:none}
+  input[type=number]:focus{border-color:#007AFF}
+  .btn{padding:10px 16px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn-green{background:#34C759;color:white}
+  .btn-blue{background:#007AFF;color:white}
+  .btn-purple{background:#AF52DE;color:white}
+  .btn-primary{background:#007AFF;color:white;width:100%;padding:13px;font-size:16px;border-radius:12px;border:none;font-weight:600;cursor:pointer;margin-top:4px}
+  .check-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #f2f2f7}
+  .check-row:last-child{border-bottom:none}
+  .check-label{font-size:15px;color:#1c1c1e}
+  .check-btn{width:30px;height:30px;border-radius:50%;border:1.5px solid #c7c7cc;background:white;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .check-btn.done{background:#34C759;border-color:#34C759;color:white}
+  .ring-wrap{position:relative;width:76px;height:76px;flex-shrink:0}
+  .ring-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#1c1c1e}
+  .goal-row{display:flex;align-items:center;gap:14px}
+  .goal-info{flex:1}
+  .goal-title{font-size:16px;font-weight:600;color:#1c1c1e}
+  .goal-sub{font-size:12px;color:#8e8e93;margin-top:2px}
+  .log-item{padding:12px 0;border-bottom:1px solid #f2f2f7}
+  .log-item:last-child{border-bottom:none}
+  .log-date{font-size:13px;font-weight:600;color:#1c1c1e;margin-bottom:6px}
+  .log-meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+  .badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px}
+  .badge-green{background:#d1f5d3;color:#1a7f37}
+  .badge-blue{background:#daeeff;color:#0057b8}
+  .log-stats{display:grid;grid-template-columns:1fr 1fr;gap:3px;font-size:12px;color:#8e8e93}
+  .log-stats span{color:#1c1c1e;font-weight:500}
+  .streak-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #f2f2f7}
+  .streak-row:last-child{border-bottom:none}
+  .streak-label{font-size:15px;color:#1c1c1e}
+  .streak-val{font-size:14px;font-weight:600;color:#34C759}
+  .avg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .avg-card{background:#f5f5f7;border-radius:10px;padding:10px;text-align:center}
+  .avg-label{font-size:10px;color:#8e8e93;margin-bottom:3px}
+  .avg-val{font-size:15px;font-weight:600;color:#1c1c1e}
+  .empty{text-align:center;padding:40px 20px;color:#8e8e93;font-size:14px}
+  .macro-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .macro-inputs input{padding:10px 10px;border:1.5px solid #e5e5ea;border-radius:10px;font-size:14px;color:#1c1c1e;background:white;outline:none;width:100%}
+  .macro-inputs input:focus{border-color:#007AFF}
+  svg text{font-family:-apple-system,sans-serif}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Fitness Tracker</h1>
+  <div class="date" id="header-date"></div>
+</div>
+<div id="tab-today" class="section active"></div>
+<div id="tab-goals" class="section"></div>
+<div id="tab-log" class="section"></div>
+<div id="tab-streaks" class="section"></div>
+<nav class="nav">
+  <button onclick="setTab('today')" id="nav-today" class="active">
+    <span class="nav-icon">☀️</span>Today
+  </button>
+  <button onclick="setTab('goals')" id="nav-goals">
+    <span class="nav-icon">🎯</span>Goals
+  </button>
+  <button onclick="setTab('log')" id="nav-log">
+    <span class="nav-icon">📋</span>History
+  </button>
+  <button onclick="setTab('streaks')" id="nav-streaks">
+    <span class="nav-icon">🔥</span>Streaks
+  </button>
+</nav>
+<script>
+const TARGETS={calories:2200,protein:180,carbs:210,fat:70,water:3500,sleep:8,pullups:10};
+const COLORS={calories:'#FF3B30',protein:'#34C759',carbs:'#FF9500',fat:'#AF52DE',water:'#007AFF',sleep:'#5856D6'};
+function todayKey(){return new Date().toISOString().slice(0,10);}
+function loadState(){
+  try{
+    const raw=localStorage.getItem('ft_data');
+    if(!raw)return defaultState();
+    const d=JSON.parse(raw);
+    const tk=todayKey();
+    return{today:d.todayKey===tk?(d.today||{}):{},todayKey:tk,log:d.log||[],streaks:d.streaks||defaultStreaks(),goals:d.goals||{pullups_max:1,pressups_max:0}};
+  }catch(e){return defaultState();}
+}
+function defaultState(){return{today:{},todayKey:todayKey(),log:[],streaks:defaultStreaks(),goals:{pullups_max:1,pressups_max:0}};}
+function defaultStreaks(){return{creatine:{count:0,lastDate:null},workout:{count:0,lastDate:null},protein:{count:0,lastDate:null}};}
+let S=loadState();
+function saveState(){try{localStorage.setItem('ft_data',JSON.stringify(S));}catch(e){}}
+function autoSaveDay(){
+  const tk=todayKey();
+  const idx=S.log.findIndex(l=>l.date===tk);
+  const entry={date:tk,...S.today};
+  if(idx>=0)S.log[idx]=entry;else S.log.push(entry);
+  S.log=S.log.slice(-90);
+}
+function updateStreak(key){
+  const s=S.streaks[key];
+  const tk=todayKey();
+  if(s.lastDate===tk)return;
+  const y=new Date();y.setDate(y.getDate()-1);
+  const yk=y.toISOString().slice(0,10);
+  s.count=s.lastDate===yk?s.count+1:1;
+  s.lastDate=tk;
+}
+function pct(val,target){return Math.min(100,Math.round((val||0)/target*100));}
+function bar(p,color){return`<div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${color}"></div></div>`;}
+function ring(p,color,size=76){
+  const r=size/2-8,circ=2*Math.PI*r,dash=circ*p/100;
+  return`<svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#e5e5ea" stroke-width="6"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="6" stroke-dasharray="${dash} ${circ}" stroke-linecap="round"/>
+  </svg>`;
+}
+function statCard(label,val,unit,sub,p,color){
+  return`<div class="stat">
+    <div class="stat-label">${label}</div>
+    <div class="stat-val">${val}<span class="stat-unit">${unit}</span></div>
+    <div class="stat-sub">${sub}</div>
+    ${bar(p,color)}
+    <div class="pct" style="color:${color}">${p}%</div>
+  </div>`;
+}
+function checkRow(label,done,fn){
+  return`<div class="check-row">
+    <div class="check-label">${label}</div>
+    <button class="check-btn${done?' done':''}" onclick="${fn}">✓</button>
+  </div>`;
+}
+function renderToday(){
+  const t=S.today;
+  const cal=pct(t.calories,TARGETS.calories),pro=pct(t.protein,TARGETS.protein);
+  const carb=pct(t.carbs,TARGETS.carbs),fat=pct(t.fat,TARGETS.fat);
+  const wat=pct(t.water,TARGETS.water),slp=pct(t.sleep,TARGETS.sleep);
+  document.getElementById('tab-today').innerHTML=`
+    <div class="card">
+      <div class="card-title">Macros</div>
+      <div class="grid2">
+        ${statCard('Calories',t.calories||0,'kcal','/ '+TARGETS.calories+' kcal',cal,COLORS.calories)}
+        ${statCard('Protein',t.protein||0,'g','/ '+TARGETS.protein+'g',pro,COLORS.protein)}
+        ${statCard('Carbs',t.carbs||0,'g','/ '+TARGETS.carbs+'g',carb,COLORS.carbs)}
+        ${statCard('Fat',t.fat||0,'g','/ '+TARGETS.fat+'g',fat,COLORS.fat)}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Hydration & Sleep</div>
+      <div class="grid2">
+        ${statCard('Water',((t.water||0)/1000).toFixed(1),'L','/ 3.5L',wat,COLORS.water)}
+        ${statCard('Sleep',t.sleep||0,'h','/ 8h',slp,COLORS.sleep)}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Log Food</div>
+      <div class="macro-inputs">
+        <input id="in-cal" type="number" inputmode="decimal" placeholder="Calories (kcal)">
+        <input id="in-pro" type="number" inputmode="decimal" placeholder="Protein (g)">
+        <input id="in-carb" type="number" inputmode="decimal" placeholder="Carbs (g)">
+        <input id="in-fat" type="number" inputmode="decimal" placeholder="Fat (g)">
+      </div>
+      <button class="btn-primary" onclick="logFood()">Add Meal / Food</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Water & Sleep</div>
+      <div class="input-group">
+        <input id="in-wat" type="number" inputmode="decimal" placeholder="Water (ml)">
+        <button class="btn btn-blue" onclick="logWater()">Add</button>
+      </div>
+      <div class="input-group">
+        <input id="in-slp" type="number" inputmode="decimal" placeholder="Sleep (hrs)">
+        <button class="btn btn-purple" onclick="logSleep()">Set</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Exercise</div>
+      <div class="input-group">
+        <input id="in-pu" type="number" inputmode="numeric" placeholder="Pull-ups (max reps)">
+        <button class="btn btn-green" onclick="logPullups()">Log</button>
+      </div>
+      <div class="input-group">
+        <input id="in-ps" type="number" inputmode="numeric" placeholder="Press-ups (max reps)">
+        <button class="btn btn-green" onclick="logPressups()">Log</button>
+      </div>
+      ${t.pullups?`<div style="font-size:13px;color:#34C759;margin-top:6px">✓ Pull-ups: ${t.pullups} max reps logged</div>`:''}
+      ${t.pressups?`<div style="font-size:13px;color:#007AFF;margin-top:4px">✓ Press-ups: ${t.pressups} max reps logged</div>`:''}
+    </div>
+    <div class="card">
+      <div class="card-title">Supplements & Habits</div>
+      ${checkRow('Creatine 5g',t.creatine,'toggleCreatine()')}
+      ${checkRow('Protein shake',t.protein_shake,'toggleShake()')}
+      ${checkRow('Workout done',t.workout,'toggleWorkout()')}
+    </div>`;
+}
+function renderGoals(){
+  const pm=S.goals.pullups_max||1,psm=S.goals.pressups_max||0;
+  const pp=pct(pm,TARGETS.pullups),pup=Math.min(100,Math.round(psm/50*100));
+  const puH=S.log.filter(l=>l.pullups).slice(-14);
+  const psH=S.log.filter(l=>l.pressups).slice(-14);
+  document.getElementById('tab-goals').innerHTML=`
+    <div class="card">
+      <div class="card-title">Pull-up Goal — 1 to 10</div>
+      <div class="goal-row">
+        <div class="ring-wrap">${ring(pp,'#34C759')}<div class="ring-inner">${pm}</div></div>
+        <div class="goal-info">
+          <div class="goal-title">Current max: ${pm} reps</div>
+          <div class="goal-sub">Target: 10 reps in a row</div>
+          ${bar(pp,'#34C759')}
+          <div class="pct" style="color:#34C759">${pp}% · ${Math.max(0,10-pm)} to go</div>
+        </div>
+      </div>
+      ${puH.length?`<div style="margin-top:14px;padding-top:12px;border-top:1px solid #f2f2f7">${chart(puH.map(l=>({v:l.pullups,d:l.date})),TARGETS.pullups,'#34C759')}</div>`:'<div style="font-size:12px;color:#8e8e93;margin-top:10px">Log pull-ups to see your progress chart</div>'}
+    </div>
+    <div class="card">
+      <div class="card-title">Press-up Progress</div>
+      <div class="goal-row">
+        <div class="ring-wrap">${ring(pup,'#007AFF')}<div class="ring-inner">${psm}</div></div>
+        <div class="goal-info">
+          <div class="goal-title">Current max: ${psm} reps</div>
+          <div class="goal-sub">Keep pushing your max each session</div>
+          ${bar(pup,'#007AFF')}
+          <div class="pct" style="color:#007AFF">Personal best tracker</div>
+        </div>
+      </div>
+      ${psH.length?`<div style="margin-top:14px;padding-top:12px;border-top:1px solid #f2f2f7">${chart(psH.map(l=>({v:l.pressups,d:l.date})),Math.max(...psH.map(l=>l.pressups))*1.3,'#007AFF')}</div>`:'<div style="font-size:12px;color:#8e8e93;margin-top:10px">Log press-ups to see your progress chart</div>'}
+    </div>`;
+}
+function chart(data,maxVal,color){
+  if(!data.length)return'';
+  const w=320,h=70,pad=8;
+  const sx=(w-pad*2)/Math.max(data.length-1,1);
+  const pts=data.map((d,i)=>{const x=pad+i*sx;const y=h-pad-((d.v/maxVal)*(h-pad*2));return`${x},${Math.max(pad,y)}`;}).join(' ');
+  const dots=data.map((d,i)=>{const x=pad+i*sx;const y=h-pad-((d.v/maxVal)*(h-pad*2));return`<circle cx="${x}" cy="${Math.max(pad,y)}" r="4" fill="${color}"/><text x="${x}" y="${Math.max(pad,y)-8}" text-anchor="middle" font-size="10" fill="${color}" font-weight="600">${d.v}</text>`;}).join('');
+  return`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px;overflow:visible"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" opacity=".5"/>${dots}</svg>`;
+}
+function renderLog(){
+  const logs=[...S.log].reverse().slice(0,30);
+  document.getElementById('tab-log').innerHTML=`
+    <div style="font-size:20px;font-weight:700;color:#1c1c1e;margin-bottom:14px">History</div>
+    ${!logs.length?'<div class="empty">No entries yet.<br>Start logging today!</div>':
+    '<div class="card">'+logs.map(l=>`<div class="log-item">
+      <div class="log-date">${new Date(l.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
+      <div class="log-meta">${l.workout?'<span class="badge badge-green">workout</span>':''}${l.creatine?'<span class="badge badge-blue">creatine</span>':''}</div>
+      <div class="log-stats">
+        ${l.calories?`<div>Cal: <span>${l.calories} kcal</span></div>`:''}
+        ${l.protein?`<div>Protein: <span>${l.protein}g</span></div>`:''}
+        ${l.carbs?`<div>Carbs: <span>${l.carbs}g</span></div>`:''}
+        ${l.fat?`<div>Fat: <span>${l.fat}g</span></div>`:''}
+        ${l.water?`<div>Water: <span>${(l.water/1000).toFixed(1)}L</span></div>`:''}
+        ${l.sleep?`<div>Sleep: <span>${l.sleep}h</span></div>`:''}
+        ${l.pullups?`<div>Pull-ups: <span>${l.pullups} max</span></div>`:''}
+        ${l.pressups?`<div>Press-ups: <span>${l.pressups} max</span></div>`:''}
+      </div>
+    </div>`).join('')+'</div>'}`;
+}
+function renderStreaks(){
+  const s=S.streaks,n=S.log.length;
+  const avgCal=n?Math.round(S.log.reduce((a,l)=>a+(l.calories||0),0)/n):0;
+  const avgPro=n?Math.round(S.log.reduce((a,l)=>a+(l.protein||0),0)/n):0;
+  const avgCarb=n?Math.round(S.log.reduce((a,l)=>a+(l.carbs||0),0)/n):0;
+  const avgSlp=n?(S.log.reduce((a,l)=>a+(l.sleep||0),0)/n).toFixed(1):0;
+  document.getElementById('tab-streaks').innerHTML=`
+    <div style="font-size:20px;font-weight:700;color:#1c1c1e;margin-bottom:14px">Streaks & Stats</div>
+    <div class="card">
+      <div class="card-title">Current Streaks</div>
+      ${sRow('Daily workout',s.workout.count)}
+      ${sRow('Creatine taken',s.creatine.count)}
+      ${sRow('Protein goal (180g+)',s.protein.count)}
+    </div>
+    ${n>0?`<div class="card">
+      <div class="card-title">All-time averages · ${n} days</div>
+      <div class="avg-grid">
+        <div class="avg-card"><div class="avg-label">Avg calories</div><div class="avg-val">${avgCal} kcal</div></div>
+        <div class="avg-card"><div class="avg-label">Avg protein</div><div class="avg-val">${avgPro}g</div></div>
+        <div class="avg-card"><div class="avg-label">Avg carbs</div><div class="avg-val">${avgCarb}g</div></div>
+        <div class="avg-card"><div class="avg-label">Avg sleep</div><div class="avg-val">${avgSlp}h</div></div>
+      </div>
+    </div>`:''}`;
+}
+function sRow(label,count){
+  const icon=count>=7?'🔥':count>=3?'⚡':'○';
+  return`<div class="streak-row"><div class="streak-label">${label}</div><div class="streak-val">${count} day${count!==1?'s':''} ${count>0?icon:''}</div></div>`;
+}
+let currentTab='today';
+function setTab(tab){
+  document.getElementById('tab-'+currentTab).classList.remove('active');
+  document.getElementById('nav-'+currentTab).classList.remove('active');
+  currentTab=tab;
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('active');
+  render();
+}
+function render(){
+  if(currentTab==='today')renderToday();
+  else if(currentTab==='goals')renderGoals();
+  else if(currentTab==='log')renderLog();
+  else renderStreaks();
+}
+function gv(id){return parseFloat(document.getElementById(id)?.value)||0;}
+window.logFood=()=>{
+  const cal=gv('in-cal'),pro=gv('in-pro'),carb=gv('in-carb'),fat=gv('in-fat');
+  if(!cal&&!pro&&!carb&&!fat)return;
+  S.today.calories=(S.today.calories||0)+cal;
+  S.today.protein=(S.today.protein||0)+pro;
+  S.today.carbs=(S.today.carbs||0)+carb;
+  S.today.fat=(S.today.fat||0)+fat;
+  if((S.today.protein||0)>=TARGETS.protein)updateStreak('protein');
+  autoSaveDay();saveState();renderToday();
+}
+window.logWater=()=>{const v=gv('in-wat');if(!v)return;S.today.water=(S.today.water||0)+v;autoSaveDay();saveState();renderToday();}
+window.logSleep=()=>{const v=gv('in-slp');if(!v)return;S.today.sleep=v;autoSaveDay();saveState();renderToday();}
+window.logPullups=()=>{const v=parseInt(gv('in-pu'));if(!v)return;S.today.pullups=Math.max(S.today.pullups||0,v);if(v>(S.goals.pullups_max||0))S.goals.pullups_max=v;autoSaveDay();saveState();renderToday();}
+window.logPressups=()=>{const v=parseInt(gv('in-ps'));if(!v)return;S.today.pressups=Math.max(S.today.pressups||0,v);if(v>(S.goals.pressups_max||0))S.goals.pressups_max=v;autoSaveDay();saveState();renderToday();}
+window.toggleCreatine=()=>{S.today.creatine=!S.today.creatine;if(S.today.creatine)updateStreak('creatine');autoSaveDay();saveState();renderToday();}
+window.toggleShake=()=>{S.today.protein_shake=!S.today.protein_shake;autoSaveDay();saveState();renderToday();}
+window.toggleWorkout=()=>{S.today.workout=!S.today.workout;if(S.today.workout)updateStreak('workout');autoSaveDay();saveState();renderToday();}
+document.getElementById('header-date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+render();
+</script>
+</body>
+</html>
